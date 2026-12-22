@@ -5,26 +5,31 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.geometry.Offset
 import tw.edu.pu.csim.tcyang.s1141706.ui.theme.S1141706Theme
 
 class MainActivity : ComponentActivity() {
@@ -49,9 +54,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ExamScreen(modifier: Modifier = Modifier) {
 
-    // 儲存目前選擇的動物
     var selectedAnimal by remember {
         mutableStateOf("fish")
+    }
+
+    // 儲存所有畫過的線
+    val allStrokes = remember {
+        mutableStateListOf<SnapshotStateList<Offset>>()
+    }
+
+    // 清除後顯示的提示文字
+    var message by remember {
+        mutableStateOf("")
     }
 
     Column(
@@ -77,7 +91,9 @@ fun ExamScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(16.dp))
 
             Button(
-                onClick = {},
+                onClick = {
+                    // 第五題再加入辨識功能
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF66558F)
                 )
@@ -88,7 +104,10 @@ fun ExamScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(8.dp))
 
             Button(
-                onClick = {},
+                onClick = {
+                    allStrokes.clear()
+                    message = "請在畫布塗鴉，再按「辨識」"
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF66558F)
                 )
@@ -99,11 +118,16 @@ fun ExamScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(12.dp))
 
             Text(
-                text = "請畫出 ${animalChineseName(selectedAnimal)}"
+                text = if (message.isNotEmpty()) {
+                    message
+                } else {
+                    "請畫出 ${animalChineseName(selectedAnimal)}"
+                },
+                fontSize = 16.sp
             )
         }
 
-        // 左側動物和右側畫布
+        // 左側動物、右側畫布
         Row(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -112,6 +136,7 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                 selectedAnimal = selectedAnimal,
                 onAnimalClick = { animal ->
                     selectedAnimal = animal
+                    message = ""
                 },
                 modifier = Modifier
                     .width(220.dp)
@@ -120,8 +145,9 @@ fun ExamScreen(modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // 第四題再加入畫圖功能
-            Box(
+            // 右側畫布
+            DrawingCanvas(
+                allStrokes = allStrokes,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -138,7 +164,6 @@ fun AnimalList(
     onAnimalClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-
     Column(
         modifier = modifier.verticalScroll(
             rememberScrollState()
@@ -180,7 +205,6 @@ fun AnimalItem(
     selectedAnimal: String,
     onAnimalClick: (String) -> Unit
 ) {
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -207,17 +231,65 @@ fun AnimalItem(
             contentDescription = animal,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
-                .border(
-                    width = if (selectedAnimal == animal) 3.dp else 0.dp,
-                    color = if (selectedAnimal == animal) {
-                        Color.Blue
-                    } else {
-                        Color.Transparent
-                    }
-                ),
+                .height(180.dp),
             contentScale = ContentScale.Fit
         )
+    }
+}
+
+// 右側自由塗鴉畫布
+@Composable
+fun DrawingCanvas(
+    allStrokes: SnapshotStateList<SnapshotStateList<Offset>>,
+    modifier: Modifier = Modifier
+) {
+
+    Canvas(
+        modifier = modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+
+                detectDragGestures(
+                    onDragStart = { offset ->
+
+                        // 開始一條新的線
+                        val newStroke = mutableStateListOf<Offset>()
+                        newStroke.add(offset)
+                        allStrokes.add(newStroke)
+                    },
+
+                    onDrag = { change, _ ->
+
+                        // 儲存手指移動的位置
+                        val lastStroke = allStrokes.lastOrNull()
+
+                        lastStroke?.add(change.position)
+                    }
+                )
+            }
+    ) {
+
+        // 畫出所有線條
+        allStrokes.forEach { stroke ->
+
+            if (stroke.size == 1) {
+                drawCircle(
+                    color = Color.Black,
+                    radius = 4.dp.toPx(),
+                    center = stroke[0]
+                )
+            }
+
+            for (i in 0 until stroke.size - 1) {
+                drawLine(
+                    color = Color.Black,
+                    start = stroke[i],
+                    end = stroke[i + 1],
+                    strokeWidth = 5.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+        }
     }
 }
 
