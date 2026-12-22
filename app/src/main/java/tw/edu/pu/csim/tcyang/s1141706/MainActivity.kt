@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,7 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,13 +48,19 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ExamScreen(modifier: Modifier = Modifier) {
+
+    // 儲存目前選擇的動物
+    var selectedAnimal by remember {
+        mutableStateOf("fish")
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(8.dp)
     ) {
 
-        // 上方：標題、按鈕、提示文字
+        // 上方標題和按鈕
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -73,8 +80,7 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                 onClick = {},
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF66558F)
-                ),
-                shape = RoundedCornerShape(30.dp)
+                )
             ) {
                 Text("辨識")
             }
@@ -85,8 +91,7 @@ fun ExamScreen(modifier: Modifier = Modifier) {
                 onClick = {},
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF66558F)
-                ),
-                shape = RoundedCornerShape(30.dp)
+                )
             ) {
                 Text("清除")
             }
@@ -94,19 +99,20 @@ fun ExamScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(12.dp))
 
             Text(
-                text = "請在畫布塗鴉，再按「辨識」",
-                fontSize = 16.sp
+                text = "請畫出 ${animalChineseName(selectedAnimal)}"
             )
         }
 
-        // 下方：左側動物清單、右側畫布
+        // 左側動物和右側畫布
         Row(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = Modifier.fillMaxSize()
         ) {
 
-            // 左側動物清單
             AnimalList(
+                selectedAnimal = selectedAnimal,
+                onAnimalClick = { animal ->
+                    selectedAnimal = animal
+                },
                 modifier = Modifier
                     .width(220.dp)
                     .fillMaxHeight()
@@ -114,77 +120,113 @@ fun ExamScreen(modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            // 右側畫布（第二題先做出空白區域）
+            // 第四題再加入畫圖功能
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .border(
-                        width = 2.dp,
-                        color = Color.Blue
-                    )
+                    .border(2.dp, Color.Blue)
             )
         }
     }
 }
 
+// 左側動物清單
 @Composable
-fun AnimalList(modifier: Modifier = Modifier) {
+fun AnimalList(
+    selectedAnimal: String,
+    onAnimalClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+
     Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
+        modifier = modifier.verticalScroll(
+            rememberScrollState()
+        )
+    ) {
+
+        AnimalItem(
+            name = "幸福魚 (fish)",
+            animal = "fish",
+            imageId = R.drawable.fish,
+            selectedAnimal = selectedAnimal,
+            onAnimalClick = onAnimalClick
+        )
+
+        AnimalItem(
+            name = "喜樂羊 (sheep)",
+            animal = "sheep",
+            imageId = R.drawable.sheep,
+            selectedAnimal = selectedAnimal,
+            onAnimalClick = onAnimalClick
+        )
+
+        AnimalItem(
+            name = "平安鴿 (dove)",
+            animal = "dove",
+            imageId = R.drawable.dove,
+            selectedAnimal = selectedAnimal,
+            onAnimalClick = onAnimalClick
+        )
+    }
+}
+
+// 單一動物項目
+@Composable
+fun AnimalItem(
+    name: String,
+    animal: String,
+    imageId: Int,
+    selectedAnimal: String,
+    onAnimalClick: (String) -> Unit
+) {
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                onAnimalClick(animal)
+            }
+            .padding(8.dp)
     ) {
 
         Text(
-            text = "請畫出 幸福魚 (fish)",
-            fontSize = 18.sp
+            text = "請畫出 $name",
+            fontSize = 18.sp,
+            fontWeight = if (selectedAnimal == animal) {
+                FontWeight.Bold
+            } else {
+                FontWeight.Normal
+            }
         )
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Image(
-            painter = painterResource(id = R.drawable.fish),
-            contentDescription = "fish",
+            painter = painterResource(id = imageId),
+            contentDescription = animal,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp),
+                .height(180.dp)
+                .border(
+                    width = if (selectedAnimal == animal) 3.dp else 0.dp,
+                    color = if (selectedAnimal == animal) {
+                        Color.Blue
+                    } else {
+                        Color.Transparent
+                    }
+                ),
             contentScale = ContentScale.Fit
         )
+    }
+}
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "請畫出 喜樂羊 (sheep)",
-            fontSize = 18.sp
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Image(
-            painter = painterResource(id = R.drawable.sheep),
-            contentDescription = "sheep",
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-            contentScale = ContentScale.Fit
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "請畫出 平安鴿 (dove)",
-            fontSize = 18.sp
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Image(
-            painter = painterResource(id = R.drawable.dove),
-            contentDescription = "dove",
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-            contentScale = ContentScale.Fit
-        )
+// 動物名稱轉換
+fun animalChineseName(animal: String): String {
+    return when (animal) {
+        "fish" -> "幸福魚 (fish)"
+        "sheep" -> "喜樂羊 (sheep)"
+        "dove" -> "平安鴿 (dove)"
+        else -> "幸福魚 (fish)"
     }
 }
